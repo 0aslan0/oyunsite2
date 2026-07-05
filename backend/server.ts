@@ -2,6 +2,7 @@ import express from 'express';
 import { register, login, guestLogin } from './auth';
 import userRoutes from './routes/userRoutes';
 import roomRoutes from './routes/roomRoutes';
+import productRoutes from './routes/productRoutes';
 
 const app = express();
 app.use(express.json());
@@ -43,6 +44,9 @@ app.use('/user', userRoutes);
 
 // Room routes
 app.use('/room', roomRoutes);
+
+// Product routes
+app.use('/product', productRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
