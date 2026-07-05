@@ -3,6 +3,7 @@ import { register, login, guestLogin } from './auth';
 import userRoutes from './routes/userRoutes';
 import roomRoutes from './routes/roomRoutes';
 import productRoutes from './routes/productRoutes';
+import adminRoutes from './routes/adminRoutes';
 
 const app = express();
 app.use(express.json());
@@ -47,6 +48,9 @@ app.use('/room', roomRoutes);
 
 // Product routes
 app.use('/product', productRoutes);
+
+// Admin routes
+app.use('/admin', adminRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
