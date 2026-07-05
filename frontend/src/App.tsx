@@ -43,6 +43,23 @@ function App() {
     }
   };
 
+  const handleGuestLogin = async () => {
+    try {
+      const response = await fetch('/guest-login', {
+        method: 'POST',
+      });
+      if (response.ok) {
+        const data = await response.json();
+        saveToken(data.token);
+        alert('Guest login successful');
+      } else {
+        throw new Error('Guest login failed');
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
   return (
     <div>
       <h1>LimitYok</h1>
@@ -60,6 +77,7 @@ function App() {
       />
       <button onClick={handleRegister}>Register</button>
       <button onClick={handleLogin}>Login</button>
+      <button onClick={handleGuestLogin}>Guest Login</button>
     </div>
   );
 }

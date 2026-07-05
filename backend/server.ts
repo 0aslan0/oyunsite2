@@ -1,6 +1,7 @@
 import express from 'express';
-import { register, login } from './auth';
+import { register, login, guestLogin } from './auth';
 import userRoutes from './routes/userRoutes';
+import roomRoutes from './routes/roomRoutes';
 
 const app = express();
 app.use(express.json());
@@ -27,8 +28,21 @@ app.post('/login', async (req, res) => {
   }
 });
 
+// Guest login endpoint
+app.post('/guest-login', async (req, res) => {
+  try {
+    const { token, user } = await guestLogin();
+    res.json({ token, user });
+  } catch (error) {
+    res.status(401).json({ error: error.message });
+  }
+});
+
 // User routes
 app.use('/user', userRoutes);
+
+// Room routes
+app.use('/room', roomRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

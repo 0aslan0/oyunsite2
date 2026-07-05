@@ -42,3 +42,18 @@ export async function verifyToken(token: string) {
     throw new Error('Invalid token');
   }
 }
+
+// Guest login
+export async function guestLogin() {
+  const guestName = `Guest${Math.floor(Math.random() * 1000)}`;
+  const user = await prisma.user.create({
+    data: {
+      email: `${guestName}@guest.com`,
+      username: guestName,
+      password: null,
+      isVerified: true,
+    },
+  });
+  const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '1h' });
+  return { token, user };
+}
