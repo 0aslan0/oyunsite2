@@ -1,5 +1,6 @@
 import express from 'express';
 import { register, login } from './auth';
+import userRoutes from './routes/userRoutes';
 
 const app = express();
 app.use(express.json());
@@ -25,6 +26,9 @@ app.post('/login', async (req, res) => {
     res.status(401).json({ error: error.message });
   }
 });
+
+// User routes
+app.use('/user', userRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
