@@ -186,6 +186,12 @@ function AdminPanel() {
     }
   };
 
+  const handleVibrate = () => {
+    if ('vibrate' in navigator) {
+      navigator.vibrate(200); // Vibrate for 200ms
+    }
+  };
+
   return (
     <div>
       <h1>Admin Panel</h1>
@@ -274,6 +280,8 @@ function AdminPanel() {
           <button type="submit">Update Product</button>
         </form>
       ))}
+
+      <button onClick={handleVibrate}>Vibrate</button>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { saveToken } from './auth';
+import i18next from './i18n';
 
 function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [language, setLanguage] = useState('en');
 
   const handleRegister = async () => {
     try {
@@ -60,24 +62,33 @@ function App() {
     }
   };
 
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setLanguage(e.target.value);
+    i18next.changeLanguage(e.target.value);
+  };
+
   return (
     <div>
-      <h1>LimitYok</h1>
+      <h1>{i18next.t('welcome')}</h1>
+      <select value={language} onChange={handleLanguageChange}>
+        <option value="en">English</option>
+        <option value="tr">Türkçe</option>
+      </select>
       <input
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
+        placeholder={i18next.t('email')}
       />
       <input
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password"
+        placeholder={i18next.t('password')}
       />
-      <button onClick={handleRegister}>Register</button>
-      <button onClick={handleLogin}>Login</button>
-      <button onClick={handleGuestLogin}>Guest Login</button>
+      <button onClick={handleRegister}>{i18next.t('register')}</button>
+      <button onClick={handleLogin}>{i18next.t('login')}</button>
+      <button onClick={handleGuestLogin}>{i18next.t('guestLogin')}</button>
     </div>
   );
 }

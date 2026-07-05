@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getToken } from './auth';
+import { motion } from 'framer-motion';
 
 function Product({ productId }) {
   const [product, setProduct] = useState(null);
@@ -48,7 +49,11 @@ function Product({ productId }) {
   };
 
   return (
-    <div>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
+    >
       <h1>Product Details</h1>
       {product && (
         <div>
@@ -66,7 +71,7 @@ function Product({ productId }) {
           {error !== null && <p>Error: {error}</p>}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
