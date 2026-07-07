@@ -1,0 +1,510 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// User & Authentication
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  username          String    @unique
+  password          String?
+  avatar            String?
+  bio               String?
+  country           String?
+  currency          String    @default("USD")
+  isVerified        Boolean   @default(false)
+  isAdmin           Boolean   @default(false)
+  isBanned          Boolean   @default(false)
+  banReason         String?
+  verificationToken String?
+  resetToken        String?
+  resetTokenExpiry  DateTime?
+  lastLoginAt       DateTime?
+  lastLoginIP       String?
+  loginCount        Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  refreshTokens     RefreshToken[]
+  socialAccounts    SocialAccount[]
+  sentFriendRequests  FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  friends           Friend[] @relation("UserFriends")
+  friendsOf         Friend[] @relation("FriendOf")
+  gamePlayers       GamePlayer[]
+  hostedGames       Game[] @relation("HostedGames")
+  notifications     Notification[]
+  achievements      UserAchievement[]
+  inventory         InventoryItem[]
+  reports           Report[] @relation("ReportedUsers")
+  resolvedReports   Report[] @relation("ResolvedBy")
+  gameHistory       GameHistory[]
+  statistics        UserStats?
+  spectatingGames   GameSpectator[]
+  chatMessages      ChatMessage[]
+  reportedBy        Report[] @relation("ReportedBy")
+
+  @@index([email])
+  @@index([username])
+  @@index([country])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model SocialAccount {
+  id           String  @id @default(uuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String
+  providerId   String
+  accessToken  String?
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([provider, providerId])
+  @@index([userId])
+}
+
+// Friend System
+model FriendRequest {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     String   @default("pending") // pending, accepted, rejected
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model Friend {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation("UserFriends", fields: [userId], references: [id], onDelete: Cascade)
+  friendId   String
+  friend     User     @relation("FriendOf", fields: [friendId], references: [id], onDelete: Cascade)
+  isFavorite Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, friendId])
+  @@index([userId])
+  @@index([friendId])
+}
+
+// Products
+model Product {
+  id               String   @id @default(uuid())
+  name             String
+  brand            String
+  image            String   @default("📦")
+  description      String
+  aiDescription    String?
+  categoryId       String
+  category         Category @relation(fields: [categoryId], references: [id])
+  subcategory      String?
+  country          String
+  currency         String   @default("USD")
+  price            Float
+  originalPrice    Float?
+  difficulty       Float    @default(0.5)
+  lastUpdated      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  discontinuedAt   DateTime?
+  officialUrl      String
+  imageUrl         String?
+  retailer         String?
+  isActive         Boolean  @default(true)
+  addedBy          String?
+  similarityScore  Float?
+  views            Int      @default(0)
+  plays            Int      @default(0)
+
+  // Relations
+  priceHistory     PriceHistory[]
+  gameQuestions    GameQuestion[]
+  reports          Report[] @relation("ReportedProducts")
+
+  @@index([categoryId])
+  @@index([country])
+  @@index([isActive])
+  @@index([difficulty])
+  @@index([brand])
+}
+
+model PriceHistory {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  price     Float
+  source    String
+  date      DateTime @default(now())
+
+  @@index([productId])
+  @@index([date])
+}
+
+model Category {
+  id           String    @id @default(uuid())
+  name         String    @unique
+  slug         String    @unique
+  icon         String
+  parent       String?
+  productCount Int       @default(0)
+  enabled      Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  products     Product[]
+  children     Category[] @relation("CategoryHierarchy")
+  parentCategory Category? @relation("CategoryHierarchy", fields: [parent], references: [id])
+
+  @@index([slug])
+  @@index([enabled])
+}
+
+// Games
+model Game {
+  id              String   @id @default(uuid())
+  name            String
+  mode            String
+  status          String   @default("waiting") // waiting, playing, paused, finished, cancelled
+  hostId          String
+  host            User     @relation("HostedGames", fields: [hostId], references: [id])
+  currentRound    Int      @default(0)
+  totalRounds     Int
+  roomCode        String   @unique
+  inviteLink      String?
+  isPrivate       Boolean  @default(false)
+  password        String?
+  settings        String   @default("{}")
+  createdAt       DateTime @default(now())
+  startedAt       DateTime?
+  endedAt         DateTime?
+
+  // Relations
+  players         GamePlayer[]
+  spectators      GameSpectator[]
+  questions       GameQuestion[]
+  chatMessages    ChatMessage[]
+
+  @@index([roomCode])
+  @@index([hostId])
+  @@index([status])
+}
+
+model GamePlayer {
+  id          String   @id @default(uuid())
+  gameId      String
+  game        Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score       Int      @default(0)
+  roundScores String   @default("[]")
+  isEliminated Boolean  @default(false)
+  isReady     Boolean  @default(false)
+  joinedAt    DateTime @default(now())
+
+  // Relations
+  guesses     PlayerGuess[] @relation("PlayerGuesses")
+
+  @@unique([gameId, userId])
+  @@index([gameId])
+  @@index([userId])
+}
+
+model GameSpectator {
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+
+  @@unique([gameId, userId])
+  @@index([gameId])
+  @@index([userId])
+}
+
+model GameQuestion {
+  id            String   @id @default(uuid())
+  gameId        String
+  game          Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  roundNumber   Int
+  timeLimit     Int
+  startTime     DateTime?
+  endTime       DateTime?
+  hint          String?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  guesses       PlayerGuess[] @relation("PlayerGuesses")
+
+  @@index([gameId])
+  @@index([productId])
+}
+
+model PlayerGuess {
+  id          String   @id @default(uuid())
+  questionId  String
+  question    GameQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  playerId    String
+  player      GamePlayer @relation("PlayerGuesses", fields: [playerId], references: [id], onDelete: Cascade)
+  value       Float
+  timestamp   DateTime @default(now())
+  isCorrect   Boolean
+  error       Float
+  points      Int
+  timeTaken   Int
+
+  @@unique([questionId, playerId])
+  @@index([questionId])
+  @@index([playerId])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  isSystem  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([gameId])
+  @@index([userId])
+}
+
+// Leaderboards
+model Leaderboard {
+  id          String   @id @default(uuid())
+  name        String
+  type        String   // global, country, category, daily, weekly, monthly, season
+  period      String?  // daily, weekly, monthly, season, all_time
+  country     String?
+  categoryId  String?
+  entries     String   @default("[]")
+  updatedAt   DateTime @default(now())
+
+  @@index([type])
+  @@index([period])
+}
+
+// Achievements
+model Achievement {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  icon        String
+  rarity      String   // common, rare, epic, legendary
+  maxProgress Int
+  createdAt   DateTime @default(now())
+
+  // Relations
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  progress      Int      @default(0)
+  unlockedAt    DateTime?
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+  @@index([achievementId])
+}
+
+// Statistics
+model UserStats {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gamesPlayed         Int      @default(0)
+  wins                Int      @default(0)
+  losses              Int      @default(0)
+  winRate             Float    @default(0)
+  accuracy            Float    @default(0)
+  averageError        Float    @default(0)
+  fastestGuess        Int      @default(0)
+  longestWinStreak    Int      @default(0)
+  currentWinStreak    Int      @default(0)
+  totalScore          Int      @default(0)
+  elo                 Int      @default(1000)
+  rank                String   @default("BRONZE")
+  countryStats        String   @default("{}")
+  categoryStats       String   @default("{}")
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId])
+  @@index([elo])
+  @@index([rank])
+}
+
+// Notifications
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  data      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+// Inventory
+model InventoryItem {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String   // avatar, theme, badge, effect
+  name       String
+  description String
+  image      String
+  rarity     String   // common, rare, epic, legendary
+  isEquipped Boolean  @default(false)
+  obtainedAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([type])
+}
+
+// Reports
+model Report {
+  id              String   @id @default(uuid())
+  reporterId      String
+  reporter        User     @relation("ReportedUsers", fields: [reporterId], references: [id])
+  reportedUserId  String?
+  reportedUser    User?    @relation("ReportedBy", fields: [reportedUserId], references: [id])
+  reportedProductId String?
+  reportedProduct Product? @relation("ReportedProducts", fields: [reportedProductId], references: [id])
+  type            String   // user, product, bug, other
+  reason          String
+  description     String
+  status          String   @default("pending") // pending, reviewing, resolved, rejected
+  createdAt       DateTime @default(now())
+  resolvedAt      DateTime?
+  resolvedById    String?
+  resolvedBy      User?    @relation("ResolvedBy", fields: [resolvedById], references: [id])
+
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([reportedProductId])
+  @@index([status])
+}
+
+// Game History
+model GameHistory {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId         String
+  mode           String
+  score          Int
+  rank           Int
+  totalPlayers   Int
+  accuracy       Float
+  averageError   Float
+  duration       Int
+  playedAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([playedAt])
+  @@index([mode])
+}
+
+// System Configuration
+model SystemConfig {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+// Audit Logs
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+// Countries & Currencies
+model Country {
+  code      String   @id
+  name      String
+  flag      String
+  currency  String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Currency {
+  code        String   @id
+  name        String
+  symbol      String
+  rate        Float
+  lastUpdated DateTime @default(now())
+}
+
+// Feature Flags
+model FeatureFlag {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  enabled     Boolean  @default(false)
+  rollout     Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
+  @@index([enabled])
+}

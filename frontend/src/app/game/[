@@ -1,0 +1,232 @@
+'use client'
+
+import { PremiumNavbar } from '@/components/navigation/premium-navbar'
+import { LanguageProvider } from '@/contexts/language-context'
+import { GameRound } from '@/components/game/game-round'
+import { useLanguage } from '@/contexts/language-context'
+import { motion } from 'framer-motion'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { 
+  Users, 
+  Clock, 
+  Settings, 
+  Copy, 
+  Share2, 
+  X,
+  UserPlus,
+  CheckCircle
+} from 'lucide-react'
+
+interface Product {
+  id: string
+  name: string
+  brand: string
+  category: string
+  price: number
+  description: string
+  imageUrl: string
+}
+
+interface Player {
+  id: string
+  username: string
+  avatar: string
+  isReady: boolean
+  hasGuessed: boolean
+  guess?: number
+}
+
+export default function GamePage({ params }: { params: { roomCode: string } }) {
+  const { t } = useLanguage()
+  const router = useRouter()
+  const [gameState, setGameState] = useState<'waiting' | 'playing' | 'finished'>('waiting')
+  const [players, setPlayers] = useState<Player[]>([
+    { id: '1', username: 'PriceMaster', avatar: '🏆', isReady: true, hasGuessed: false },
+    { id: '2', username: 'TechWizard', avatar: '🧙', isReady: true, hasGuessed: false },
+    { id: '3', username: 'GamingPro', avatar: '🎮', isReady: false, hasGuessed: false },
+  ])
+  const [currentRound, setCurrentRound] = useState(0)
+  const [totalRounds] = useState(10)
+  const [timeLeft, setTimeLeft] = useState(30)
+
+  const mockProduct: Product = {
+    id: '1',
+    name: 'iPhone 15 Pro Max 256GB',
+    brand: 'Apple',
+    category: 'Smartphone',
+    price: 1199,
+    description: 'A17 Pro chip, 48MP camera system, Titanium design',
+    imageUrl: 'https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-15-pro-finish-select-202309-6-7inch_GEO_US?wid=400&hei=400&fmt=png-alpha&.v=1692922781466'
+  }
+
+  const handleStartGame = () => {
+    setGameState('playing')
+  }
+
+  const handleGuess = (guess: number) => {
+    setPlayers(players.map(p => 
+      p.id === '1' ? { ...p, hasGuessed: true, guess } : p
+    ))
+  }
+
+  const handleNextRound = () => {
+    if (currentRound < totalRounds - 1) {
+      setCurrentRound(currentRound + 1)
+    } else {
+      setGameState('finished')
+    }
+  }
+
+  const handleLeaveRoom = () => {
+    router.push('/')
+  }
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(params.roomCode)
+  }
+
+  return (
+    <LanguageProvider>
+      <div className="min-h-screen bg-gradient-to-br from-bg-primary via-bg-secondary to-bg-tertiary">
+          <PremiumNavbar />
+          
+          {gameState === 'waiting' && (
+            <div className="container-custom max-w-4xl pt-24 pb-12">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="glass-card rounded-3xl p-8"
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h1 className="text-h3 gradient-text mb-2">Oda Bekleniyor</h1>
+                    <p className="text-text-tertiary">Oda Kodu: {params.roomCode}</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleCopyCode}
+                      className="btn-outline px-4 py-2 flex items-center gap-2"
+                    >
+                      <Copy className="w-4 h-4" />
+                      Kodu Kopyala
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="btn-outline px-4 py-2 flex items-center gap-2"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      Paylaş
+                    </motion.button>
+                  </div>
+                </div>
+
+                {/* Players */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                  {players.map((player, index) => (
+                    <motion.div
+                      key={player.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.1 }}
+                      className="glass-card rounded-xl p-4 flex items-center gap-4"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-500 to-pink-500 flex items-center justify-center text-white font-bold text-xl">
+                        {player.avatar}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold">{player.username}</p>
+                        <p className="text-sm text-text-tertiary">
+                          {player.isReady ? (
+                            <span className="text-green-400 flex items-center gap-1">
+                              <CheckCircle className="w-4 h-4" />
+                              Hazır
+                            </span>
+                          ) : (
+                            <span className="text-yellow-400">Hazırlanıyor...</span>
+                          )}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-4">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleStartGame}
+                    disabled={players.filter(p => p.isReady).length < 2}
+                    className="flex-1 btn-base py-4 flex items-center justify-center gap-2"
+                  >
+                    <span className="font-bold">Oyunu Başlat</span>
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleLeaveRoom}
+                    className="btn-outline px-6 py-4 flex items-center gap-2"
+                  >
+                    <X className="w-5 h-5" />
+                    <span className="font-bold">Çıkış</span>
+                  </motion.button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+
+          {gameState === 'playing' && (
+            <GameRound
+              product={mockProduct}
+              players={players}
+              roundNumber={currentRound + 1}
+              totalRounds={totalRounds}
+              timeLimit={timeLeft}
+              onGuess={handleGuess}
+              onNextRound={handleNextRound}
+            />
+          )}
+
+          {gameState === 'finished' && (
+            <div className="container-custom max-w-4xl pt-24 pb-12">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="glass-card rounded-3xl p-12 text-center"
+              >
+                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center mx-auto mb-6 shadow-glow">
+                  <span className="text-5xl">🏆</span>
+                </div>
+                <h1 className="text-h3 gradient-text mb-4">Oyun Bitti!</h1>
+                <p className="text-text-secondary mb-8">Tebrikler! Oyun başarıyla tamamlandı.</p>
+                
+                <div className="flex gap-4 justify-center">
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => router.push('/play')}
+                    className="btn-base px-8 py-4 flex items-center gap-2"
+                  >
+                    Tekrar Oyna
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => router.push('/')}
+                    className="btn-outline px-8 py-4 flex items-center gap-2"
+                  >
+                    Ana Sayfa
+                  </motion.button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </div>
+    </LanguageProvider>
+  )
+}
